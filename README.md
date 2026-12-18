@@ -1,41 +1,77 @@
 # oz-ai08-stress-score-hackathon
-스트레스 지수 예측 AI 해커톤 (Metric: MAE, 회귀 모델링 및 피처 엔지니어링)
+스트레스 지수 예측 AI 해커톤 — 회귀, 평가 지표 MAE(낮을수록 좋음)
 
-# 스트레스 지수 예측 AI 해커톤
+- 입력: 수치 9개 + 범주 7개 피처 (`ID`는 피처로 사용 금지)
+- 타겟: `stress_score` (0~1, 0.01 단위)
+- 데이터: Train 3,000행 / Test 3,000행
+- 진행 기간: 2026-12-16(수) ~ 2026-12-24(목) 발표
 
----
-
-# 프로젝트 개요
-
-- **목표:** 17개 입력 피처(`ID` 제외)를 바탕으로 개인의 스트레스 점수(`STRESS_SCORE`)를 예측하는 **회귀(Regression)** 모델 구축[cite: 1]
-- **평가 지표:** **MAE (Mean Absolute Error, 평균 절대 오차)** — 예측값과 실제값 차이의 절댓값 평균으로, **낮을수록 성능이 우수**함[cite: 1]
-- **데이터 규모 및 검증 전략:** Train 3,000건 / Test 3,000건으로 표본 수가 크지 않으므로, 동일한 교차검증(5-Fold) 기준을 적용하고 **과적합(Overfitting) 방지** 및 **피처 엔지니어링·모델 비교**를 중심으로 진행[cite: 1]
-- **진행 기간:** 2026-12-16(수) ~ 2026-12-24(목) 발표 (주말 제외 총 7일)[cite: 1, 2]
+팀 규칙 요약은 [CLAUDE.md](CLAUDE.md), 실험 기록 규칙은 [experiments/README.md](experiments/README.md)를 보세요.
 
 ---
 
-# 팀 구성
+## 1. 환경
+- Python **3.11** (`.python-version`). 팀 전원 같은 버전을 사용합니다.
+- ⚠️ Python 3.10~3.12가 아니면 `catboost` 설치가 실패할 수 있습니다.
+- `.env` 파일은 필요 없습니다.
 
-| 이름 | 역할 |
-|---|---|
-| 이예림 | [예: 파이프라인/베이스라인/정리] |
-| [팀원2 이름] | [예: EDA/전처리/피처 엔지니어링] |
-| [팀원3 이름] | [예: 모델링/튜닝/앙상블] |
+## 2. 셋업
+```bash
+python3.11 -m venv .venv
 
----
+# 활성화 — Mac/Linux
+source .venv/bin/activate
+# 활성화 — Windows (PowerShell)
+.venv\Scripts\Activate.ps1
 
-# Git 협업 규칙
+pip install -r requirements.txt
+nbstripout --install      # 노트북 출력이 git에 올라가지 않게 함
+```
+VSCode: 노트북 오른쪽 위 **커널 선택 → Python 환경 → `.venv`** 를 고릅니다.
 
-- **기본 브랜치 (`main`) 보호:** `main` 브랜치에는 검증이 완료된 공통 코드와 스켈레톤만 반영하며, 개인 실험 코드를 직접 `push`하지 않습니다.
-- **작업 브랜치 네이밍:** 각자 기능을 개발할 때는 `feat/<작업내용>-<이름>` 형식으로 브랜치를 생성해 작업합니다.
-  - 예시: `feat/eda-yerim`, `feat/fe-member2`, `feat/lgbm-member3`
-- **작업 흐름 (Pull Request & Merge):**
-  1. 작업 전 최신 `main` 변경사항을 내 브랜치로 가져옵니다(`git checkout main && git pull origin main`, 이후 작업 브랜치로 전환·병합).
-  2. 내 브랜치에서 작업·커밋 후 원격에 `push`합니다.
-  3. 팀원에게 공유하거나 Pull Request(PR)를 열어 코드와 결과를 확인한 뒤 `main`에 병합합니다.
-- **커밋 메시지 규칙:** 변경 목적을 알 수 있도록 접두사를 붙여 작성합니다.
-  - 예시: `feat: add sleep ratio feature`, `fix: handle missing values in preprocess`, `docs: update experiment log`
-- **파일 및 데이터 관리:**
-  - 개인 실험 노트북은 `notebooks/`에 이름/주제가 드러나게 저장하고, 재현 가능한 공통 코드는 `src/`에 정리합니다.
-  - 원본 데이터(`data/*.csv`), 학습된 모델(`models/*.pkl`), 제출 파일(`submission/*.csv`)은 `.gitignore` 규칙에 따라 관리하며 민감·대용량 파일이 커밋되지 않도록 `git status`를 먼저 확인합니다.
-- **실험 비교 기준:** 모든 모델 및 피처 실험은 동일한 교차검증(5-Fold) 기준 **MAE(낮을수록 우수)**로만 평가하고, 결과는 실험 로그에 기록합니다.
+## 3. 데이터
+- `data/train.csv`, `data/test.csv`, `data/sample_submission.csv`는 git에 없습니다. 팀 채널에서 받아 `data/`에 넣으세요.
+- `data/folds.csv`는 git에 있으니 **다시 만들지 않습니다.**
+
+## 4. 팀원별 폴더·접두사·브랜치
+| 이름 | 폴더 | 실험 ID 접두사 | 브랜치 |
+|---|---|---|---|
+| 김민우 | `notebooks/kim_minwoo/` | K (K01, K02…) | `exp/kim-minwoo` |
+| 최민주 | `notebooks/choi_minju/` | C (C01, C02…) | `exp/choi-minju` |
+| 이예림 | `notebooks/lee_yerim/` | L (L01, L02…) | `exp/lee-yerim` |
+
+스켈레톤 기준선의 실험 ID는 `EXP00`입니다.
+
+## 5. 실험 시작
+```bash
+git checkout -b exp/내이름
+```
+1. `notebooks/내폴더/exp00_template.ipynb`를 복사해 `expNN_한줄설명.ipynb`로 이름 변경
+2. 셀 3(실험 정보)·셀 4(피처)·셀 5(모델)만 수정
+3. 전체 실행 → 셀 6의 마크다운 한 줄을 `experiments/내이름.md`에 붙여넣기
+
+## 6. 스크립트 실행 (기준선)
+```bash
+python -m src.make_folds              # folds.csv 재생성 — 평소에는 실행하지 않음
+python -m src.train --exp-id EXP00    # 투트랙 CV + models/ 저장
+python -m src.predict --exp-id EXP00  # submission/EXP00.csv, submission/submission.csv
+```
+
+## 7. 브랜치 규칙
+- `main`에 직접 push 금지
+- 실험 중 `src/` 수정 금지. 최종 우승 모델만 PR로 `src/`에 반영
+- 다른 사람 폴더의 파일은 수정하지 않음
+
+## 8. 투트랙 평가 요약
+- 쌍둥이: train에 원본에 작은 잡음을 넣은 복제 쌍 771쌍(1,542행). 수치 8개를 표준화한 거리 0.3 이내로 판정하며, 쌍끼리 `stress_score`가 같습니다. test 중 1,450행은 train에 짝이 있습니다.
+- **Hybrid** = 짝 조회 + 모델. KFold로 평가하며 **제출 모델 선정 기준**입니다.
+- **Group** = 같은 방식을 GroupKFold(쌍을 같은 fold에)로 평가. 짝이 없는 새 사람에 대한 실력을 보여주며 발표·동점 판정에 씁니다.
+- Hybrid_MAE 차이가 0.003 미만이면 동점 → Group_MAE가 낮은 쪽을 선택합니다.
+
+| 기준선 EXP00 | Hybrid_MAE | Group_MAE | lookup_rate (hybrid) |
+|---|---|---|---|
+| HistGBR, 기본 피처 | 0.1496 ± 0.0085 | 0.2525 ± 0.0076 | 0.409 |
+
+## 9. 누수 방지 핵심
+- `fit`은 train(또는 학습 fold)에서만, test에는 `transform`/`predict`만 합니다.
+- 금지 목록은 [experiments/README.md](experiments/README.md)를 참고하세요.
