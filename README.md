@@ -2,6 +2,8 @@
 
 > 오즈코딩스쿨 AI 헬스케어 8기 Final Project – AI Hackathon (Theme 1)
 
+팀 규칙 요약은 [CLAUDE.md](CLAUDE.md), 실험 기록 규칙은 [experiments/README.md](experiments/README.md)를 보세요.
+
 ---
 
 ## 📌 프로젝트 개요
@@ -23,14 +25,16 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| Feature 수 (ID 제외) | 17 |
-| Target | `stress_score` (스트레스 점수) |
+| Feature 수 (ID 제외) | 16 (수치 9 + 범주 7) |
+| Target | `stress_score` (0~1, 0.01 단위) |
 | Train 데이터 수 | 3,000 |
 | Test 데이터 수 | 3,000 |
 | Task 유형 | Regression (회귀) |
 | 평가 지표 | **MAE** (Mean Absolute Error, 낮을수록 좋음) |
 
-> 💡 데이터가 3,000건으로 많지 않으므로 **교차검증(K-Fold CV)** 을 꼭 활용하고, **과적합**에 주의합니다.
+- `ID`는 피처로 사용하지 않습니다(행 순서에 따른 가짜 패턴이 있음).
+- `data/train.csv`, `data/test.csv`, `data/sample_submission.csv`는 git에 없습니다. 팀 채널에서 받아 `data/`에 넣으세요.
+- `data/folds.csv`는 git에 있으니 **다시 만들지 않습니다.**
 
 ---
 
@@ -43,6 +47,17 @@
 | 김민우 | 팀원 | 전처리 지원 · 모델 해석 · 시연 | 피처 중요도/오차 분석, 시연 준비, 발표 준비 |
 
 > 작업은 다 함께, 최종 결정과 Merge는 각 영역 담당자가 합니다.
+
+### 팀원별 실험 폴더·접두사·브랜치
+
+| 이름 | 폴더 | 실험 ID 접두사 | 브랜치 |
+|---|---|---|---|
+| 김민우 | `notebooks/kim_minwoo/` | K (K01, K02…) | `exp/kim-minwoo` |
+| 최민주 | `notebooks/choi_minju/` | C (C01, C02…) | `exp/choi-minju` |
+| 이예림 | `notebooks/lee_yerim/` | L (L01, L02…) | `exp/lee-yerim` |
+
+스켈레톤 기준선의 실험 ID는 `EXP00`입니다.
+
 ---
 
 ## 🗓️ 일정
@@ -76,7 +91,7 @@
 
 ## 🛠️ 기술 스택
 
-- **Language**: Python
+- **Language**: Python 3.11
 - **Data**: pandas, numpy
 - **Visualization**: matplotlib, seaborn
 - **Modeling**: scikit-learn, LightGBM, XGBoost, CatBoost
@@ -89,62 +104,93 @@
 
 ```
 .
-├── data/                # 원본 데이터 (※ GitHub에 올리지 않음, .gitignore 처리)
-│   ├── train.csv
-│   ├── test.csv
-│   └── sample_submission.csv
-├── notebooks/           # EDA 및 실험용 노트북 (이름_주제.ipynb)
-├── src/                 # 공통 코드
-│   ├── preprocess.py    # 전처리 / 파생변수
-│   ├── train.py         # 학습 및 교차검증
-│   └── inference.py     # 예측 및 제출 파일 생성
-├── submissions/         # 제출 파일 (날짜_모델명_CV점수.csv)
-├── docs/                # 발표 자료, 실험 기록
-├── requirements.txt
-└── README.md
+├── data/                 # 원본 CSV(git 제외) + folds.csv(git 포함)
+├── models/               # 학습 산출물 (git 제외)
+├── notebooks/
+│   ├── baseline_model.ipynb   # 팀 공용 기준선 확인
+│   ├── eda.ipynb, feature_engineering.ipynb
+│   ├── kim_minwoo/  choi_minju/  lee_yerim/   # 개인 실험 폴더 (템플릿, my_utils.py, outputs/)
+├── src/                  # 팀 공용 코드 (PR 없이 수정 금지)
+│   ├── config.py         # 모든 상수·경로
+│   ├── preprocess.py     # 정리 + 팀 합의 전처리
+│   ├── twins.py          # 쌍둥이 그룹·짝 조회
+│   ├── splits.py         # fold 생성/불러오기, MAE
+│   ├── experiment.py     # 투트랙 CV, 제출 파일 생성
+│   ├── make_folds.py, train.py, predict.py
+├── experiments/          # 팀원별 실험 기록 (각자 자기 파일에만)
+├── submission/           # 제출 파일 (git 제외)
+├── CLAUDE.md, requirements.txt, README.md
 ```
 
 ---
 
 ## 🚀 실행 방법
 
+### 1. 환경
+- Python **3.11** (`.python-version`). 팀 전원 같은 버전을 사용합니다.
+- ⚠️ Python 3.10~3.12가 아니면 `catboost` 설치가 실패할 수 있습니다.
+- `.env` 파일은 필요 없습니다.
+
+### 2. 셋업
 ```bash
-# 1. 저장소 클론
-git clone <REPOSITORY_URL>
-cd <REPOSITORY_NAME>
+python3.11 -m venv .venv
 
-# 2. 패키지 설치
+# 활성화 — Mac/Linux
+source .venv/bin/activate
+# 활성화 — Windows (PowerShell)
+.venv\Scripts\Activate.ps1
+
 pip install -r requirements.txt
-
-# 3. data/ 폴더에 DACON에서 받은 데이터 넣기
-
-# 4. 학습 및 예측
-python src/train.py
-python src/inference.py
+nbstripout --install      # 노트북 출력이 git에 올라가지 않게 함
 ```
+VSCode: 노트북 오른쪽 위 **커널 선택 → Python 환경 → `.venv`** 를 고릅니다.
+
+### 3. 스크립트 실행 (기준선)
+```bash
+python -m src.make_folds              # folds.csv 재생성 — 평소에는 실행하지 않음
+python -m src.train --exp-id EXP00    # 투트랙 CV + models/ 저장
+python -m src.predict --exp-id EXP00  # submission/EXP00.csv, submission/submission.csv
+```
+
+### 4. 실험 시작
+```bash
+git checkout -b exp/내이름
+```
+1. `notebooks/내폴더/exp00_template.ipynb`를 복사해 `expNN_한줄설명.ipynb`로 이름 변경
+2. 셀 3(실험 정보)·셀 4(피처)·셀 5(모델)만 수정
+3. 전체 실행 → 셀 6의 마크다운 한 줄을 `experiments/내이름.md`에 붙여넣기
+
+---
+
+## 🧪 평가 방식 (투트랙)
+
+- 쌍둥이: train에 원본에 작은 잡음을 넣은 복제 쌍 771쌍(1,542행). 수치 8개를 표준화한 거리 0.3 이내로 판정하며, 쌍끼리 `stress_score`가 같습니다. test 중 1,450행은 train에 짝이 있습니다.
+- **Hybrid** = 짝 조회 + 모델. KFold로 평가하며 **제출 모델 선정 기준**입니다.
+- **Group** = 같은 방식을 GroupKFold(쌍을 같은 fold에)로 평가. 짝이 없는 새 사람에 대한 실력을 보여주며 발표·동점 판정에 씁니다.
+- Hybrid_MAE 차이가 0.003 미만이면 동점 → Group_MAE가 낮은 쪽을 선택합니다.
+
+| 기준선 EXP00 | Hybrid_MAE | Group_MAE | lookup_rate (hybrid) |
+|---|---|---|---|
+| HistGBR, 기본 피처 | 0.1496 ± 0.0085 | 0.2525 ± 0.0076 | 0.409 |
+
+실험 기록은 `experiments/<내이름>.md`에 남깁니다. CV 점수와 Public 점수를 함께 기록해 과적합 여부를 확인합니다.
+
+### 누수 방지 핵심
+- `fit`은 train(또는 학습 fold)에서만, test에는 `transform`/`predict`만 합니다.
+- 금지 목록은 [experiments/README.md](experiments/README.md)를 참고하세요.
 
 ---
 
 ## 🤝 협업 규칙
 
-1. `main` 브랜치에는 직접 push하지 않기. (`feat` → `main`, Pull Request로 병합)
-2. 새로운 작업은 feature 브랜치에서 하기
-3. 모르는 게 있다면 꼭! 물어보고 다같이 고민 & 해결하기
-4. PR은 **팀원 1명 이상 리뷰** 후 merge하기
-5. 데이터 파일(`.csv`)과 대용량 파일은 GitHub에 올리지 않기
-6. 실험 결과는 그날그날 **Experiment Log**에 기록하기
-7. 이전 대회 코드를 그대로 가져오거나 일부만 수정해서 쓰지 않기 (DACON 규정 준수)
-
-### 🌿 브랜치 전략
-
-```
-main          ← 최종 제출용 (항상 실행 가능한 상태 유지)
- └─ feat/eda-minwoo
- └─ feat/preprocess
- └─ feat/lgbm-tuning
-```
-
-- 브랜치 이름: `feat/작업내용` 또는 `feat/작업내용-이름`
+1. `main` 브랜치에는 직접 push하지 않기. (작업 브랜치 → `main`, Pull Request로 병합)
+2. 실험은 각자 `exp/내이름` 브랜치와 `notebooks/내폴더/`에서 하기. 다른 사람 폴더 파일은 수정하지 않기
+3. 실험 중 `src/` 수정 금지. 최종 우승 모델만 PR로 `src/`에 반영
+4. 모르는 게 있다면 꼭! 물어보고 다같이 고민 & 해결하기
+5. PR은 **팀원 1명 이상 리뷰** 후 merge하기
+6. 데이터 파일(`.csv`)과 대용량 파일은 GitHub에 올리지 않기 (`data/folds.csv`만 예외)
+7. 실험 결과는 그날그날 `experiments/<내이름>.md`에 기록하기
+8. 이전 대회 코드를 그대로 가져오거나 일부만 수정해서 쓰지 않기 (DACON 규정 준수)
 
 ### ✍️ 커밋 메시지 규칙
 
@@ -171,4 +217,3 @@ main          ← 최종 제출용 (항상 실행 가능한 상태 유지)
 - 잘한 점: (작성 예정)
 - 아쉬운 점: (작성 예정)
 - 다음에 시도해볼 것: (작성 예정)
- 
