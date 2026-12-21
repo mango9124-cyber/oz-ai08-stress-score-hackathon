@@ -125,17 +125,6 @@ python src/inference.py
 
 ---
 
-## 🧪 실험 기록 (Experiment Log)
-
-> 실험할 때마다 한 줄씩 추가합니다. CV 점수와 Public 점수를 함께 기록해 과적합 여부를 확인합니다.
-
-| 날짜 | 담당 | 모델 | 주요 변경 사항 | CV MAE | Public MAE |
-| --- | --- | --- | --- | --- | --- |
-| 12/18 | 이예림 | LightGBM (baseline) | 기본 전처리, 5-Fold | - | - |
-|  |  |  |  |  |  |
-
----
-
 ## 🤝 협업 규칙
 
 1. `main` 브랜치에는 직접 push하지 않기. (`feat` → `main`, Pull Request로 병합)
