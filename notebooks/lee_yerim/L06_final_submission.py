@@ -44,11 +44,11 @@
       0.3~0.5는 13행뿐인 빈 구간.
     - test끼리 비교·평균·그룹화 없음, test의 행 개수·index·통계·짝 비율을 사용하지 않음.
       TabPFN은 test 행마다 독립적으로 예측함(행 순서를 섞거나 한 행씩 예측해도 결과 동일 확인).
-    - ID는 피처로 사용하지 않음(정렬·제출 순서 맞추기에만 사용).
+    - ID는 피처로 사용하지 않음(train 행 순서 고정용 정렬·제출 ID 순서 맞추기에만 사용, test는 정렬 안 함).
 
 [5] 실행 방법
     폴더 구성:  ./data/train.csv, ./data/test.csv, ./data/sample_submission.csv
-    실행     :  python L06_final_submission.py   (data 폴더가 있는 위치에서, 또는 프로젝트 안에서)
+    실행     :  python L06_final_submission.py   (data 폴더가 있는 위치에서 실행)
     결과     :  ./data/L06_submission.csv
 ==========================================================================================
 """
@@ -67,8 +67,8 @@ from tabpfn.constants import ModelVersion
 # ------------------------------------------------------------------------------------------
 # 1. 경로와 상수 (데이터 입·출력 경로: ./data)
 # ------------------------------------------------------------------------------------------
-_PROJECT_DATA = Path(__file__).resolve().parents[2] / "data"     # 팀 저장소 안에서 실행할 때
-DATA_DIR = Path("./data") if Path("./data/train.csv").exists() else _PROJECT_DATA
+# 실행 위치 기준 ./data 폴더 (팀 저장소의 final/ 안에서 실행했을 때는 한 단계 위 ../data)
+DATA_DIR = Path("./data") if Path("./data").exists() else Path("../data")
 
 TRAIN_PATH = DATA_DIR / "train.csv"                    # 입력
 TEST_PATH = DATA_DIR / "test.csv"                      # 입력
@@ -87,7 +87,6 @@ TWIN_DIST_THRESHOLD = 0.3
 # ------------------------------------------------------------------------------------------
 def load(path: Path) -> pd.DataFrame:
     df = pd.read_csv(path, encoding="utf-8")
-    df = df.sort_values(ID_COL).reset_index(drop=True)                 # 정렬만(피처로 쓰지 않음)
     df["bone_density"] = df["bone_density"].clip(lower=0)              # 음수 → 0 (행 단위)
     return df
 
@@ -122,7 +121,8 @@ class TwinLookup:
 # 4. 학습 → 추론 → 제출 파일 저장
 # ------------------------------------------------------------------------------------------
 def main():
-    train, test = load(TRAIN_PATH), load(TEST_PATH)
+    train = load(TRAIN_PATH).sort_values(ID_COL).reset_index(drop=True)  # train만 ID순 정렬(학습 행 순서 고정용)
+    test = load(TEST_PATH)                                                # test는 파일 그대로(정렬 안 함)
     y = train[TARGET_COL].to_numpy(dtype=float)
 
     # 4-1. TabPFN v2: train의 work_band와 정답으로만 fit
